@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text as KonvaText, Line as KonvaLine, Rect as KonvaRect, Path as KonvaPath, Transformer } from 'react-konva';
 import useImage from 'use-image';
 import type Konva from 'konva';
@@ -42,7 +42,15 @@ interface FreeElementCanvasProps {
   handleColor?: string;
 }
 
-function ElementNode({
+// Memoized so that editing/moving/selecting one element (or panning the properties
+// panel of one) doesn't re-render every other element's Konva node — updateFreeElement
+// (see use-editor-state.ts) replaces only the changed element in the array, so unrelated
+// elements keep the same object reference and this bails out via the default shallow
+// prop comparison. All callback props below take the element's id as their first
+// argument (rather than closing over it) specifically so the parent can pass the same
+// stable, useCallback-wrapped function to every element instead of a fresh per-element
+// closure each render, which would defeat the memo by changing every prop identity.
+const ElementNode = memo(function ElementNode({
   element, canvasWidth, canvasHeight, interactive, isEditing, onSelect, onStartEditing, onChange, onDragStart, onDragMove, computeDragBound, onDragSettle, registerRef,
 }: {
   element: FreeElement;
@@ -50,14 +58,14 @@ function ElementNode({
   canvasHeight: number;
   interactive: boolean;
   isEditing: boolean;
-  onSelect: (opts?: { shift?: boolean }) => void;
-  onStartEditing: () => void;
-  onChange: (updates: Partial<FreeElement>) => void;
-  onDragStart: (node: Konva.Node) => void;
-  onDragMove: (node: Konva.Node) => void;
-  computeDragBound: (pos: { x: number; y: number }, pw: number, ph: number) => { x: number; y: number };
-  onDragSettle: () => void;
-  registerRef: (node: Konva.Node | null) => void;
+  onSelect: (id: string, opts?: { shift?: boolean }) => void;
+  onStartEditing: (id: string) => void;
+  onChange: (id: string, updates: Partial<FreeElement>) => void;
+  onDragStart: (id: string, node: Konva.Node) => void;
+  onDragMove: (id: string, node: Konva.Node) => void;
+  computeDragBound: (id: string, pos: { x: number; y: number }, pw: number, ph: number) => { x: number; y: number };
+  onDragSettle: (id: string) => void;
+  registerRef: (id: string, node: Konva.Node | null) => void;
 }) {
   // crossOrigin 없이 로드한다 — 캔버스를 이미지로 내보내는 기능이 없어 tainted canvas
   // 제약이 문제 되지 않는 반면, 'anonymous'로 로드하면 Storage 버킷에 CORS 헤더가 없을 때
@@ -76,7 +84,7 @@ function ElementNode({
     : {};
 
   const commonProps = {
-    ref: registerRef,
+    ref: (node: Konva.Node | null) => registerRef(element.id, node),
     x: px,
     y: py,
     width: pw,
@@ -93,34 +101,34 @@ function ElementNode({
       shadowOpacity: 0.3,
     } : {}),
     ...borderProps,
-    onClick: (e: Konva.KonvaEventObject<MouseEvent>) => { e.cancelBubble = true; onSelect({ shift: e.evt.shiftKey }); },
-    onTap: (e: Konva.KonvaEventObject<Event>) => { e.cancelBubble = true; onSelect(); },
+    onClick: (e: Konva.KonvaEventObject<MouseEvent>) => { e.cancelBubble = true; onSelect(element.id, { shift: e.evt.shiftKey }); },
+    onTap: (e: Konva.KonvaEventObject<Event>) => { e.cancelBubble = true; onSelect(element.id); },
     // Double-click/tap a text element to edit it in place, same as Miricanvas —
     // other element types ignore this (they're only edited via the side panel).
     onDblClick: (e: Konva.KonvaEventObject<MouseEvent>) => {
       e.cancelBubble = true;
-      if (element.type === 'text') onStartEditing();
+      if (element.type === 'text') onStartEditing(element.id);
     },
     onDblTap: (e: Konva.KonvaEventObject<Event>) => {
       e.cancelBubble = true;
-      if (element.type === 'text') onStartEditing();
+      if (element.type === 'text') onStartEditing(element.id);
     },
     // dragBoundFunc is Konva's sanctioned interception point for constraining/snapping
     // drag position — mutating node.x()/y() from an onDragMove handler instead gets
     // fought and overwritten by Konva's own pointer-delta tracking on the very next
     // move event, so the snap never visibly sticks.
-    dragBoundFunc: (pos: { x: number; y: number }) => (interactive ? computeDragBound(pos, pw, ph) : pos),
-    onDragStart: (e: Konva.KonvaEventObject<DragEvent>) => onDragStart(e.target),
+    dragBoundFunc: (pos: { x: number; y: number }) => (interactive ? computeDragBound(element.id, pos, pw, ph) : pos),
+    onDragStart: (e: Konva.KonvaEventObject<DragEvent>) => onDragStart(element.id, e.target),
     // Separate from dragBoundFunc: this fires after Konva has already applied the
     // (possibly snapped) position, so it's the right place to drag grouped siblings
     // along by the same delta without fighting the snap logic above.
-    onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => onDragMove(e.target),
+    onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => onDragMove(element.id, e.target),
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
-      onChange({
+      onChange(element.id, {
         x: (e.target.x() / canvasWidth) * 100,
         y: (e.target.y() / canvasHeight) * 100,
       });
-      onDragSettle();
+      onDragSettle(element.id);
     },
     onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
       const node = e.target;
@@ -128,7 +136,7 @@ function ElementNode({
       const scaleY = node.scaleY();
       node.scaleX(1);
       node.scaleY(1);
-      onChange({
+      onChange(element.id, {
         x: (node.x() / canvasWidth) * 100,
         y: (node.y() / canvasHeight) * 100,
         width: ((node.width() * scaleX) / canvasWidth) * 100,
@@ -182,7 +190,7 @@ function ElementNode({
 
   if (!image) return null;
   return <KonvaImage {...commonProps} image={image} />;
-}
+});
 
 const SNAP_THRESHOLD = 6; // px
 const GUIDE_COLOR = '#F43F5E';
@@ -202,15 +210,25 @@ export function FreeElementCanvas({
   const trRef = useRef<Konva.Transformer>(null);
   const nodeRefs = useRef<Record<string, Konva.Node>>({});
   const groupDragOrigin = useRef<GroupDragOrigin | null>(null);
-  const [guides, setGuides] = useState<{ v: number | null; h: number | null }>({ v: null, h: null });
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  // Snap guide lines and the marquee selection box both update on every pointer-move
+  // event during a drag — dozens of times a second. Driving them through React state
+  // (setGuides/setMarquee) would re-render this component, and therefore every
+  // ElementNode via the .map() below, on each of those events regardless of element
+  // count. Instead they're plain Konva nodes mutated directly through refs, exactly
+  // like the group-drag-sibling positions above, so a drag/marquee gesture causes
+  // zero React re-renders — only Konva's own (much cheaper) layer redraw.
+  const guideVRef = useRef<Konva.Line>(null);
+  const guideHRef = useRef<Konva.Line>(null);
 
   // Drag-to-select (marquee): mousedown on empty canvas starts tracking a box;
   // whether it was actually dragged (vs. a plain click-to-deselect) is only known
   // at mouseup, so the drag distance check lives in a ref rather than state.
   const marqueeStart = useRef<{ x: number; y: number } | null>(null);
   const didDrag = useRef(false);
-  const [marquee, setMarquee] = useState<MarqueeBox | null>(null);
+  const marqueeBoxRef = useRef<MarqueeBox | null>(null);
+  const marqueeRectRef = useRef<Konva.Rect>(null);
 
   useEffect(() => {
     if (!trRef.current) return;
@@ -232,13 +250,17 @@ export function FreeElementCanvas({
     trRef.current.getLayer()?.batchDraw();
   }, [selectedIds, elements, editingId]);
 
-  const visibleElements = elements.filter((el) => el.visible !== false);
-  const sorted = [...visibleElements].sort((a, b) => a.zIndex - b.zIndex);
+  // Memoized against the elements prop so these arrays keep a stable identity across
+  // renders that don't actually touch elements (e.g. editingId/selection-only
+  // re-renders) — several of the useCallbacks below depend on visibleElements, and
+  // a fresh array reference every render would otherwise defeat that memoization too.
+  const visibleElements = useMemo(() => elements.filter((el) => el.visible !== false), [elements]);
+  const sorted = useMemo(() => [...visibleElements].sort((a, b) => a.zIndex - b.zIndex), [visibleElements]);
 
   // Plain shape drags aren't synced across Konva nodes the way multi-node Transformer
   // resize/rotate is, so grouped siblings need to be moved by hand: record everyone's
   // starting position on dragstart, then re-apply the leader's delta on every move.
-  const handleGroupDragStart = (draggedId: string, node: Konva.Node) => {
+  const handleGroupDragStart = useCallback((draggedId: string, node: Konva.Node) => {
     const el = visibleElements.find((e) => e.id === draggedId);
     if (!el?.groupId) {
       groupDragOrigin.current = null;
@@ -252,9 +274,9 @@ export function FreeElementCanvas({
       })
       .filter((s): s is { id: string; node: Konva.Node; startX: number; startY: number } => s !== null);
     groupDragOrigin.current = { id: draggedId, start: { x: node.x(), y: node.y() }, siblings };
-  };
+  }, [visibleElements]);
 
-  const handleGroupDragMove = (draggedId: string, node: Konva.Node) => {
+  const handleGroupDragMove = useCallback((draggedId: string, node: Konva.Node) => {
     const origin = groupDragOrigin.current;
     if (!origin || origin.id !== draggedId || origin.siblings.length === 0) return;
     const deltaX = node.x() - origin.start.x;
@@ -264,9 +286,9 @@ export function FreeElementCanvas({
       s.node.y(s.startY + deltaY);
     });
     node.getLayer()?.batchDraw();
-  };
+  }, []);
 
-  const handleGroupDragEnd = (draggedId: string) => {
+  const handleGroupDragEnd = useCallback((draggedId: string) => {
     const origin = groupDragOrigin.current;
     if (origin && origin.id === draggedId) {
       origin.siblings.forEach((s) => {
@@ -277,14 +299,20 @@ export function FreeElementCanvas({
       });
     }
     groupDragOrigin.current = null;
-  };
+  }, [canvasWidth, canvasHeight, onChange]);
+
+  const clearGuides = useCallback(() => {
+    guideVRef.current?.visible(false);
+    guideHRef.current?.visible(false);
+    guideVRef.current?.getLayer()?.batchDraw();
+  }, []);
 
   // Snaps the dragged element's left/center/right edge (and top/center/bottom for
   // y) to the matching edge of the canvas or of another element, picking whichever
   // single candidate is closest per axis, and surfaces which guide line to draw.
   // Called from dragBoundFunc, so the returned position IS what Konva applies — see
   // the comment at the call site for why this can't be done from an onDragMove handler.
-  const computeDragBound = (draggedId: string, pos: { x: number; y: number }, pw: number, ph: number) => {
+  const computeDragBound = useCallback((draggedId: string, pos: { x: number; y: number }, pw: number, ph: number) => {
     const xTargets: number[] = [0, canvasWidth / 2, canvasWidth];
     const yTargets: number[] = [0, canvasHeight / 2, canvasHeight];
     for (const el of visibleElements) {
@@ -313,20 +341,42 @@ export function FreeElementCanvas({
     const snapX = snapAxis(pos.x, pw, xTargets);
     const snapY = snapAxis(pos.y, ph, yTargets);
 
-    setGuides({ v: snapX ? snapX.guide : null, h: snapY ? snapY.guide : null });
+    if (guideVRef.current) {
+      if (snapX) { guideVRef.current.points([snapX.guide, 0, snapX.guide, canvasHeight]); guideVRef.current.visible(true); }
+      else guideVRef.current.visible(false);
+    }
+    if (guideHRef.current) {
+      if (snapY) { guideHRef.current.points([0, snapY.guide, canvasWidth, snapY.guide]); guideHRef.current.visible(true); }
+      else guideHRef.current.visible(false);
+    }
+    guideVRef.current?.getLayer()?.batchDraw();
 
     return {
       x: snapX ? pos.x + snapX.offset : pos.x,
       y: snapY ? pos.y + snapY.offset : pos.y,
     };
-  };
+  }, [visibleElements, canvasWidth, canvasHeight]);
 
-  const clearGuides = () => setGuides({ v: null, h: null });
+  const onDragSettle = useCallback((id: string) => {
+    clearGuides();
+    handleGroupDragEnd(id);
+  }, [clearGuides, handleGroupDragEnd]);
+
+  const onStartEditing = useCallback((id: string) => setEditingId(id), []);
+
+  const registerRef = useCallback((id: string, node: Konva.Node | null) => {
+    if (node) nodeRefs.current[id] = node;
+    else delete nodeRefs.current[id];
+  }, []);
 
   const finishMarquee = () => {
-    const box = marquee;
+    const box = marqueeBoxRef.current;
     marqueeStart.current = null;
-    setMarquee(null);
+    marqueeBoxRef.current = null;
+    if (marqueeRectRef.current) {
+      marqueeRectRef.current.visible(false);
+      marqueeRectRef.current.getLayer()?.batchDraw();
+    }
     if (!didDrag.current) return;
     didDrag.current = false;
     if (!box || box.w < 2 || box.h < 2) return;
@@ -368,7 +418,17 @@ export function FreeElementCanvas({
     const dy = pos.y - start.y;
     if (!didDrag.current && Math.hypot(dx, dy) < 4) return;
     didDrag.current = true;
-    setMarquee({ x: Math.min(start.x, pos.x), y: Math.min(start.y, pos.y), w: Math.abs(dx), h: Math.abs(dy) });
+    const box = { x: Math.min(start.x, pos.x), y: Math.min(start.y, pos.y), w: Math.abs(dx), h: Math.abs(dy) };
+    marqueeBoxRef.current = box;
+    const rect = marqueeRectRef.current;
+    if (rect) {
+      rect.x(box.x);
+      rect.y(box.y);
+      rect.width(box.w);
+      rect.height(box.h);
+      rect.visible(true);
+      rect.getLayer()?.batchDraw();
+    }
   };
 
   const handleStageMouseUp = (e: Konva.KonvaEventObject<MouseEvent>) => {
@@ -413,37 +473,30 @@ export function FreeElementCanvas({
             canvasHeight={canvasHeight}
             interactive={interactive}
             isEditing={el.id === editingId}
-            onSelect={(opts) => onSelect(el.id, opts)}
-            onStartEditing={() => setEditingId(el.id)}
-            onChange={(updates) => onChange(el.id, updates)}
-            onDragStart={(node) => handleGroupDragStart(el.id, node)}
-            onDragMove={(node) => handleGroupDragMove(el.id, node)}
-            computeDragBound={(pos, pw, ph) => computeDragBound(el.id, pos, pw, ph)}
-            onDragSettle={() => { clearGuides(); handleGroupDragEnd(el.id); }}
-            registerRef={(node) => {
-              if (node) nodeRefs.current[el.id] = node;
-              else delete nodeRefs.current[el.id];
-            }}
+            onSelect={onSelect}
+            onStartEditing={onStartEditing}
+            onChange={onChange}
+            onDragStart={handleGroupDragStart}
+            onDragMove={handleGroupDragMove}
+            computeDragBound={computeDragBound}
+            onDragSettle={onDragSettle}
+            registerRef={registerRef}
           />
         ))}
-        {guides.v !== null && (
-          <KonvaLine points={[guides.v, 0, guides.v, canvasHeight]} stroke={GUIDE_COLOR} strokeWidth={1} dash={[4, 4]} listening={false} />
-        )}
-        {guides.h !== null && (
-          <KonvaLine points={[0, guides.h, canvasWidth, guides.h]} stroke={GUIDE_COLOR} strokeWidth={1} dash={[4, 4]} listening={false} />
-        )}
-        {marquee && (
-          <KonvaRect
-            x={marquee.x}
-            y={marquee.y}
-            width={marquee.w}
-            height={marquee.h}
-            fill="rgba(79,70,229,0.08)"
-            stroke={handleColor}
-            strokeWidth={1}
-            listening={false}
-          />
-        )}
+        {/* Guide lines and the marquee box below are always-mounted, initially-hidden
+            Konva nodes driven imperatively via refs (see the refs' declaration above)
+            rather than conditional JSX on React state, so a drag/marquee gesture never
+            re-renders this component or the .map() of ElementNodes above. */}
+        <KonvaLine ref={guideVRef} points={[0, 0, 0, canvasHeight]} stroke={GUIDE_COLOR} strokeWidth={1} dash={[4, 4]} listening={false} visible={false} />
+        <KonvaLine ref={guideHRef} points={[0, 0, canvasWidth, 0]} stroke={GUIDE_COLOR} strokeWidth={1} dash={[4, 4]} listening={false} visible={false} />
+        <KonvaRect
+          ref={marqueeRectRef}
+          fill="rgba(79,70,229,0.08)"
+          stroke={handleColor}
+          strokeWidth={1}
+          listening={false}
+          visible={false}
+        />
         {interactive && (
           <Transformer
             ref={trRef}
