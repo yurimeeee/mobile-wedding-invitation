@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Smartphone, Monitor, Music } from 'lucide-react';
@@ -136,6 +136,19 @@ function MobileCanvasStage({
 
   const elements = state.customLayout?.freeElements ?? [];
 
+  // Stable wrappers (just forwarding to the optional prop) so FreeElementCanvas's
+  // onSelect/onChange props keep a consistent identity across renders instead of a
+  // fresh closure each time — needed for its ElementNode React.memo to actually
+  // bail out on unrelated elements when onSelectElement/onChangeElement are stable.
+  const handleSelect = useCallback(
+    (id: string | null, opts?: { shift?: boolean }) => onSelectElement?.(id, opts),
+    [onSelectElement]
+  );
+  const handleChange = useCallback(
+    (id: string, updates: Partial<FreeElement>) => onChangeElement?.(id, updates),
+    [onChangeElement]
+  );
+
   return (
     <div className="w-full h-full overflow-y-auto">
       <motion.div ref={containerRef} key={introReplayKey} className="relative" {...getIntroMotion(state.introStyle)}>
@@ -147,8 +160,8 @@ function MobileCanvasStage({
             canvasHeight={size.height}
             interactive={elementsEditable}
             selectedIds={selectedElementIds}
-            onSelect={(id, opts) => onSelectElement?.(id, opts)}
-            onChange={(id, updates) => onChangeElement?.(id, updates)}
+            onSelect={handleSelect}
+            onChange={handleChange}
             handleColor={cfg.accent}
           />
         )}

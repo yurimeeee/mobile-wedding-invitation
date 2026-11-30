@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { auth } from '@/lib/firebase'
 import { saveInvitation, loadInvitation } from '@/lib/invitation-service'
@@ -74,7 +74,11 @@ export function useEditorState(invitationId: string) {
     if (historyTimerRef.current) clearTimeout(historyTimerRef.current)
   }, [])
 
-  const scheduleHistoryCommit = (prevLayout: CustomLayout) => {
+  // Stable (empty deps) — only ever touches refs and the setHistory updater, so it's
+  // safe to memoize forever. updateFreeElement below needs this specifically: it's
+  // passed all the way down to FreeElementCanvas's onChange prop, where an unstable
+  // identity would defeat that component's React.memo on every single edit.
+  const scheduleHistoryCommit = useCallback((prevLayout: CustomLayout) => {
     if (!pendingSnapshotRef.current) pendingSnapshotRef.current = prevLayout
     if (historyTimerRef.current) clearTimeout(historyTimerRef.current)
     historyTimerRef.current = setTimeout(() => {
@@ -84,7 +88,7 @@ export function useEditorState(invitationId: string) {
       if (!snapshot) return
       setHistory((h) => ({ past: [...h.past, snapshot].slice(-MAX_HISTORY), future: [] }))
     }, HISTORY_COMMIT_DELAY_MS)
-  }
+  }, [])
 
   // Folds an in-flight (not yet debounced) edit into `past` immediately, so
   // undo/redo triggered mid-gesture doesn't lose or misplace that edit.
@@ -244,7 +248,9 @@ export function useEditorState(invitationId: string) {
     })
   }
 
-  const updateFreeElement = (id: string, updates: Partial<FreeElement>) => {
+  // Stable (deps only on the already-stable scheduleHistoryCommit) for the same
+  // reason as scheduleHistoryCommit above — this is FreeElementCanvas's onChange.
+  const updateFreeElement = useCallback((id: string, updates: Partial<FreeElement>) => {
     scheduleHistoryCommit(stateRef.current.customLayout ?? defaultCustomLayout)
     setState((prev) => {
       const layout = prev.customLayout ?? defaultCustomLayout
@@ -256,7 +262,7 @@ export function useEditorState(invitationId: string) {
         },
       }
     })
-  }
+  }, [scheduleHistoryCommit])
 
   const removeFreeElement = (id: string) => {
     scheduleHistoryCommit(stateRef.current.customLayout ?? defaultCustomLayout)

@@ -257,16 +257,25 @@ export function FreeElementCanvas({
   const visibleElements = useMemo(() => elements.filter((el) => el.visible !== false), [elements]);
   const sorted = useMemo(() => [...visibleElements].sort((a, b) => a.zIndex - b.zIndex), [visibleElements]);
 
+  // Mirrors visibleElements so the callbacks below can read the current element list
+  // without taking it as a useCallback dependency — visibleElements gets a new array
+  // reference on every single edit (elements does too, see updateFreeElement), which
+  // would otherwise force these callbacks' identity to change just as often, passing
+  // a fresh onDragStart/computeDragBound prop to every ElementNode on every edit and
+  // defeating its React.memo exactly like the onSelect/onChange instability above.
+  const visibleElementsRef = useRef(visibleElements);
+  useEffect(() => { visibleElementsRef.current = visibleElements; }, [visibleElements]);
+
   // Plain shape drags aren't synced across Konva nodes the way multi-node Transformer
   // resize/rotate is, so grouped siblings need to be moved by hand: record everyone's
   // starting position on dragstart, then re-apply the leader's delta on every move.
   const handleGroupDragStart = useCallback((draggedId: string, node: Konva.Node) => {
-    const el = visibleElements.find((e) => e.id === draggedId);
+    const el = visibleElementsRef.current.find((e) => e.id === draggedId);
     if (!el?.groupId) {
       groupDragOrigin.current = null;
       return;
     }
-    const siblings = visibleElements
+    const siblings = visibleElementsRef.current
       .filter((e) => e.groupId === el.groupId && e.id !== draggedId)
       .map((e) => {
         const sNode = nodeRefs.current[e.id];
@@ -274,7 +283,7 @@ export function FreeElementCanvas({
       })
       .filter((s): s is { id: string; node: Konva.Node; startX: number; startY: number } => s !== null);
     groupDragOrigin.current = { id: draggedId, start: { x: node.x(), y: node.y() }, siblings };
-  }, [visibleElements]);
+  }, []);
 
   const handleGroupDragMove = useCallback((draggedId: string, node: Konva.Node) => {
     const origin = groupDragOrigin.current;
@@ -315,7 +324,7 @@ export function FreeElementCanvas({
   const computeDragBound = useCallback((draggedId: string, pos: { x: number; y: number }, pw: number, ph: number) => {
     const xTargets: number[] = [0, canvasWidth / 2, canvasWidth];
     const yTargets: number[] = [0, canvasHeight / 2, canvasHeight];
-    for (const el of visibleElements) {
+    for (const el of visibleElementsRef.current) {
       if (el.id === draggedId) continue;
       const { px: ex, py: ey, pw: ew, ph: eh } = elementBoxPx(el, canvasWidth, canvasHeight);
       xTargets.push(ex, ex + ew / 2, ex + ew);
@@ -355,7 +364,7 @@ export function FreeElementCanvas({
       x: snapX ? pos.x + snapX.offset : pos.x,
       y: snapY ? pos.y + snapY.offset : pos.y,
     };
-  }, [visibleElements, canvasWidth, canvasHeight]);
+  }, [canvasWidth, canvasHeight]);
 
   const onDragSettle = useCallback((id: string) => {
     clearGuides();

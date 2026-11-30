@@ -29,7 +29,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import { BackgroundPicker } from '@/components/editor/custom/background-picker';
@@ -169,14 +169,24 @@ export default function EditorPage() {
 
   const freeElements = (state.customLayout ?? defaultCustomLayout).freeElements;
 
+  // Kept in sync so handleSelectElement below can read the latest freeElements
+  // without depending on it directly — freeElements gets a new array reference on
+  // every single edit (see updateFreeElement), which would otherwise make
+  // handleSelectElement's identity change just as often, and it's passed all the
+  // way down to FreeElementCanvas's onSelect prop, where that would defeat the
+  // component's React.memo on every edit (not just selection changes).
+  const freeElementsRef = useRef(freeElements);
+  useEffect(() => { freeElementsRef.current = freeElements; }, [freeElements]);
+
   // Clicking any member of an existing group selects the whole group — same as
   // Figma. Shift-click toggles that element (or its whole group) in/out of the
   // current selection instead of replacing it.
-  const handleSelectElement = (id: string | null, opts?: { shift?: boolean }) => {
+  const handleSelectElement = useCallback((id: string | null, opts?: { shift?: boolean }) => {
     if (id === null) {
       setSelectedElementIds([]);
       return;
     }
+    const freeElements = freeElementsRef.current;
     const el = freeElements.find((e) => e.id === id);
     const members = el?.groupId ? freeElements.filter((e) => e.groupId === el.groupId).map((e) => e.id) : [id];
 
@@ -188,7 +198,7 @@ export default function EditorPage() {
     } else {
       setSelectedElementIds(members);
     }
-  };
+  }, []);
 
   const groupSelectedElements = () => {
     if (selectedElementIds.length < 2) return;
