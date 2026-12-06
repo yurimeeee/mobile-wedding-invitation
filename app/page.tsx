@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { motion } from 'framer-motion';
 import { TemplateThumbnail } from '@/components/editor/template-thumbnail';
-import { type TemplateType, templates } from '@/lib/types';
+import { type TemplateType, templates, musicTracks } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
 
 const fadeInUp = {
@@ -83,7 +83,7 @@ export default function LandingPage() {
         <motion.div className="max-w-4xl mx-auto text-center relative" initial="initial" animate="animate" variants={stagger}>
           <motion.div variants={fadeInUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent-foreground text-sm mb-6">
             <Sparkles className="h-4 w-4" />
-            <span>나만의 모바일 청첩장, 간편하게</span>
+            <span>결제 전까지 무료로 만들어 보세요</span>
           </motion.div>
 
           <motion.h1 variants={fadeInUp} className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight text-balance mb-6">
@@ -93,7 +93,7 @@ export default function LandingPage() {
           </motion.h1>
 
           <motion.p variants={fadeInUp} className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8 text-pretty">
-            쉽고 빠르게 직접 만드는 나만의 청첩장. 템플릿을 선택하고, 사진을 추가하고, 바로 공유하세요.
+            템플릿을 고르고 사진을 넣은 다음, 카카오톡이나 링크로 바로 공유하세요.
           </motion.p>
 
           <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -146,7 +146,7 @@ export default function LandingPage() {
                 <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
                   <Palette className="h-4 w-4 text-accent" />
                 </div>
-                <span className="text-sm font-medium">5가지+ 템플릿</span>
+                <span className="text-sm font-medium">{templates.length}가지 템플릿</span>
               </div>
             </motion.div>
           </div>
@@ -180,7 +180,6 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold mb-4">Features</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">웨딩인비가 제공하는 다양한 기능을 소개합니다.</p>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -188,32 +187,32 @@ export default function LandingPage() {
               {
                 icon: Palette,
                 title: '디자인 템플릿',
-                description: '감성적인 에디토리얼부터 모던한 스타일까지, 취향에 맞게 선택해 보세요.',
+                description: `클래식, 모던 미니멀, 한국 전통 등 ${templates.length}가지 디자인 중에서 고를 수 있어요.`,
               },
               {
                 icon: Music,
                 title: '배경 음악',
-                description: '청첩장을 열 때 흘러나오는 음악으로 첫인상의 분위기를 더해 보세요.',
+                description: `피아노, 현악 4중주, 웨딩 마치 등 ${musicTracks.length}곡 중 하나를 골라 청첩장을 열 때 재생해요.`,
               },
               {
                 icon: MapPin,
-                title: '스마트 길안내',
-                description: '지도와 내비게이션 연결로 하객분들이 오시는 길을 편안하게 안내해 드립니다.',
+                title: '길안내',
+                description: '식장 위치를 지도로 보여 주고, 네이버 지도·티맵·카카오맵 길찾기로 바로 연결해요.',
               },
               {
                 icon: Share2,
                 title: '간편 공유',
-                description: '카카오톡, 문자, QR코드 등 원하는 방식으로 손쉽게 소식을 전해 보세요.',
+                description: '카카오톡, 링크, QR코드로 청첩장을 보낼 수 있어요.',
               },
               {
                 icon: Heart,
                 title: '참석 여부 (RSVP)',
-                description: '하객들의 참석 여부를 한눈에 확인하고 손쉽게 명단을 관리해 보세요.',
+                description: '하객이 보낸 참석 여부를 모아 보고, 명단을 엑셀로 내려받을 수 있어요.',
               },
               {
                 icon: Star,
                 title: '포토 갤러리',
-                description: '두 사람의 소중한 순간이 담긴 사진들을 감각적인 갤러리로 채워보세요.',
+                description: '웨딩 사진을 여러 장 올려 갤러리로 보여 줄 수 있어요.',
               },
             ].map((feature, index) => (
               <motion.div
@@ -239,8 +238,8 @@ export default function LandingPage() {
       <section className="py-20 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold mb-4">더 세심하게, 더 안전하게</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">청첩장을 더 편하고 안전하게 관리할 수 있는 기능들이에요.</p>
+            <h2 className="font-serif text-3xl sm:text-4xl font-semibold mb-4">잠금과 하객 관리</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">청첩장을 볼 수 있는 사람과 하객 응답을 관리하는 기능이에요.</p>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-6">
@@ -249,7 +248,7 @@ export default function LandingPage() {
                 icon: Lock,
                 title: '청첩장 잠금 설정',
                 description: '필요할 때, 청첩장을 볼 수 없게 잠금 설정이 가능해요.',
-                bullets: ['보안성과 프라이버시 확보', '비밀번호 입력시에만 열람 가능', '언제든지 잠금 설정/해제 가능'],
+                bullets: ['비밀번호 입력시에만 열람 가능', '언제든지 잠금 설정/해제 가능'],
               },
               {
                 icon: SearchX,
@@ -339,7 +338,7 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold mb-4">Pricing</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">가격은 단순하게, 기능은 아낌없이.</p>
+            <p className="text-muted-foreground max-w-2xl mx-auto">요금제는 하나예요.</p>
           </div>
 
           <motion.div
@@ -396,7 +395,7 @@ export default function LandingPage() {
       <section className="py-20 px-4 bg-primary text-primary-foreground">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="font-serif text-3xl sm:text-4xl font-semibold mb-4">지금 바로 시작해보세요</h2>
-          <p className="text-primary-foreground/80 mb-8 max-w-2xl mx-auto">우리만의 모바일 청첩장으로 특별한 날을 공유한 수천 커플과 함께하세요.</p>
+          <p className="text-primary-foreground/80 mb-8 max-w-2xl mx-auto">가입하면 바로 첫 청첩장을 만들 수 있어요.</p>
           <Link href={primaryHref}>
             <Button size="lg" variant="secondary" className="min-w-[180px]">
               {isLoggedIn ? '내 청첩장 관리하기' : '청첩장 만들러가기'}

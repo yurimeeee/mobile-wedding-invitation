@@ -61,7 +61,6 @@ export function PrivacySettingsForm({ privacySettings, onChange, weddingDate }: 
           )}
 
           <ul className="text-xs text-muted-foreground space-y-1 pt-1">
-            <li>· 보안성과 프라이버시 확보</li>
             <li>· 비밀번호 입력시에만 열람 가능</li>
             <li>· 언제든지 잠금 설정/해제 가능</li>
           </ul>

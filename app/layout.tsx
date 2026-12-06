@@ -45,8 +45,8 @@ const jua = Jua({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: 'WedInvite - 아름다운 모바일 청첩장',
-  description: '몇 분 만에 아름다운 모바일 청첩장을 만드세요. 특별한 날을 위한 세련되고 우아한 디자인.',
+  title: 'WedInvite - 모바일 청첩장 만들기',
+  description: '템플릿을 고르고 사진과 예식 정보를 넣어 모바일 청첩장을 만드세요. 카카오톡·링크·QR코드로 공유하고, 참석 여부와 방명록을 관리할 수 있어요.',
   keywords: ['wedding invitation', 'korean wedding', 'mobile invitation', '청첩장', '모바일 청첩장'],
 }
 

@@ -122,7 +122,7 @@ export default function SignupPage() {
             ))}
           </div>
           <h2 className="font-serif text-2xl font-semibold mb-4">두 사람의 취향이 담긴 모바일 청첩장</h2>
-          <p className="text-muted-foreground">마음에 드는 템플릿을 선택한 뒤, 사진과 문구를 자유롭게 넣어 나만의 청첩장을 만들어보세요.</p>
+          <p className="text-muted-foreground">마음에 드는 템플릿을 고른 뒤, 사진과 문구를 넣어 청첩장을 만들어 보세요.</p>
         </motion.div>
       </div>
 
@@ -134,7 +134,7 @@ export default function SignupPage() {
               <Logo width={160} height={28} />
             </Link>
             <h1 className="font-serif text-2xl font-semibold mb-2">계정 만들기</h1>
-            <p className="text-muted-foreground">완벽한 청첩장 제작을 시작하세요</p>
+            <p className="text-muted-foreground">결제 전까지 모든 기능을 무료로 써 볼 수 있어요</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
