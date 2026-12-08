@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Check, Heart, MapPin, Music, Palette, Share2, Sparkles, Star, Lock, SearchX, BookOpen, Armchair } from 'lucide-react';
+import { ArrowRight, Check, Shapes, MapPin, Music, Palette, Share2, Sparkles, Star, Lock, SearchX, BookOpen, Armchair } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -205,9 +205,9 @@ export default function LandingPage() {
                 description: '카카오톡, 링크, QR코드로 청첩장을 보낼 수 있어요.',
               },
               {
-                icon: Heart,
-                title: '참석 여부 (RSVP)',
-                description: '하객이 보낸 참석 여부를 모아 보고, 명단을 엑셀로 내려받을 수 있어요.',
+                icon: Shapes,
+                title: '자유 커스텀 에디터',
+                description: '스티커와 텍스트를 캔버스에 올려 드래그로 위치와 크기를 조절하고, 섹션 순서와 배경도 바꿀 수 있어요.',
               },
               {
                 icon: Star,
