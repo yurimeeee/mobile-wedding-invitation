@@ -260,7 +260,7 @@ export default function LandingPage() {
                 icon: BookOpen,
                 title: '방명록',
                 description: '초대장을 받은 모든 분들이 축하글을 남길 수 있어요.',
-                bullets: ['방명록 비공개 설정 제공', '방명록 관리 페이지 제공', '신규 방명록 카톡 알림 받기'],
+                bullets: ['방명록 비공개 설정 제공', '방명록 관리 페이지 제공'],
               },
               {
                 icon: Armchair,
@@ -271,7 +271,6 @@ export default function LandingPage() {
                   '동행인원, 식사여부, 셔틀이용 등 설문 옵션 제공',
                   '응답결과 엑셀 다운로드',
                   '팝업 배너로 설정 가능',
-                  '신규 응답 카톡 알림 받기',
                 ],
               },
             ].map((feature, index) => (
