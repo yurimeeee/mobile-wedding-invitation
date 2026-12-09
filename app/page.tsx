@@ -348,7 +348,7 @@ export default function LandingPage() {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 text-accent-foreground text-xs mb-5">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>1회 결제 · 평생 이용</span>
+              <span>1회 결제</span>
             </div>
 
             <h3 className="font-serif text-xl font-semibold mb-1">웨딩인비 청첩장</h3>
