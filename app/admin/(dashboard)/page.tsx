@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
         <div>
           <h1 className="font-serif text-2xl font-semibold tracking-tight">대시보드</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            모바일 청첩장 서비스 현황을 한눈에 확인하세요.
+            주요 지표, 월별 제작 추이, 인기 템플릿, 최근 청첩장을 확인합니다.
           </p>
         </div>
 

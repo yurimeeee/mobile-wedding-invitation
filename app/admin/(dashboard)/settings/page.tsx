@@ -64,7 +64,7 @@ export default function AdminSettingsPage() {
       <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <div>
           <h1 className="font-serif text-2xl font-semibold tracking-tight">설정</h1>
-          <p className="mt-1 text-sm text-muted-foreground">계정 보안 설정을 관리합니다.</p>
+          <p className="mt-1 text-sm text-muted-foreground">관리자 계정의 비밀번호를 변경합니다.</p>
         </div>
 
         <Card className="max-w-lg">

@@ -69,7 +69,7 @@ export default function AdminsPage() {
           <div>
             <h1 className="font-serif text-2xl font-semibold tracking-tight">관리자 관리</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              어드민 패널에 접근 가능한 관리자 계정을 관리합니다.
+              관리자 화면에 접근할 수 있는 계정을 관리합니다.
             </p>
           </div>
           <Button onClick={() => setDialogOpen(true)}>

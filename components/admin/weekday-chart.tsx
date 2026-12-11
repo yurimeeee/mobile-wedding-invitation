@@ -25,7 +25,7 @@ export function WeekdayChart({ data }: WeekdayChartProps) {
     <Card>
       <CardHeader>
         <CardTitle>요일별 제작 분포</CardTitle>
-        <CardDescription>어떤 요일에 청첩장을 가장 많이 만드는지</CardDescription>
+        <CardDescription>요일별 청첩장 제작 수</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-[260px] w-full">

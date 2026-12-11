@@ -25,7 +25,7 @@ export default function AnalyticsPage() {
         <div>
           <h1 className="font-serif text-2xl font-semibold tracking-tight">통계 분석</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            청첩장 제작·발행 패턴을 더 깊이 있게 분석합니다.
+            요일별 제작 수, 조회수 상위 청첩장, 에디터 모드와 공개 상태 비율을 확인합니다.
           </p>
         </div>
 
