@@ -215,7 +215,7 @@ export default function DashboardPage() {
                 <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
                   <Sparkles className="h-4 w-4 text-accent" />
                 </div>
-                <Badge variant="secondary">100% 무료 체험</Badge>
+                <Badge variant="secondary">결제 전까지 무료</Badge>
               </div>
               <h3 className="font-serif text-lg font-semibold mb-1">완성본을 먼저 확인하세요</h3>
               <p className="text-sm text-muted-foreground mb-3">미리 만드는 나만의 모바일 청첩장</p>
